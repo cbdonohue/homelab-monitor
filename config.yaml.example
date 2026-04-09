@@ -1,0 +1,148 @@
+# config.yaml.example — homelab-monitor configuration
+# Copy this to config.yaml and adjust to your environment.
+#
+# Run:   python monitor.py -c config.yaml
+# Cron:  */5 * * * * /path/to/venv/bin/python /opt/homelab-monitor/monitor.py
+
+# ---------------------------------------------------------------------------
+# Telegram alerts (optional but recommended)
+# ---------------------------------------------------------------------------
+telegram:
+  token: "YOUR_BOT_TOKEN"       # from @BotFather
+  chat_id: "YOUR_CHAT_ID"       # your personal chat ID or group ID
+
+# ---------------------------------------------------------------------------
+# SQLite history database
+# ---------------------------------------------------------------------------
+database:
+  path: "/var/lib/homelab-monitor/monitor.db"   # writable path
+  keep_days: 30                                 # auto-prune records older than N days
+
+# ---------------------------------------------------------------------------
+# HTML status page (generated statically — no server needed)
+# ---------------------------------------------------------------------------
+report:
+  output_path: "/var/www/html/status/index.html"   # or any local path
+
+# ---------------------------------------------------------------------------
+# Services to monitor
+# Each service has a name and one or more checks.
+# ---------------------------------------------------------------------------
+services:
+
+  # ---- Web services --------------------------------------------------------
+
+  - name: "Nginx (home)"
+    checks:
+      - type: http
+        url: "http://192.168.1.10"
+        expected_status: 200
+        timeout: 10
+
+  - name: "Nextcloud"
+    checks:
+      - type: https
+        url: "https://cloud.example.com/status.php"
+        expected_status: 200
+        timeout: 15
+      - type: ssl
+        host: "cloud.example.com"
+        port: 443
+        warn_days: 30   # alert if cert expires in <30 days
+
+  - name: "Gitea"
+    checks:
+      - type: http
+        url: "http://192.168.1.10:3000"
+        expected_status: 200
+
+  - name: "Home Assistant"
+    checks:
+      - type: http
+        url: "http://192.168.1.20:8123"
+        expected_status: 200
+
+  # ---- Port checks ---------------------------------------------------------
+
+  - name: "SSH (server)"
+    checks:
+      - type: port
+        host: "192.168.1.10"
+        port: 22
+        timeout: 5
+
+  - name: "Plex Media Server"
+    checks:
+      - type: port
+        host: "192.168.1.30"
+        port: 32400
+        timeout: 5
+
+  - name: "MQTT Broker"
+    checks:
+      - type: port
+        host: "192.168.1.10"
+        port: 1883
+        timeout: 5
+
+  # ---- Ping / ICMP ---------------------------------------------------------
+
+  - name: "Router"
+    checks:
+      - type: ping
+        host: "192.168.1.1"
+        count: 3
+        timeout: 5
+
+  - name: "Raspberry Pi"
+    checks:
+      - type: ping
+        host: "192.168.1.50"
+        count: 3
+
+  # ---- Docker containers ---------------------------------------------------
+
+  - name: "Portainer"
+    checks:
+      - type: docker
+        container: "portainer"
+
+  - name: "Traefik"
+    checks:
+      - type: docker
+        container: "traefik"
+
+  - name: "Vaultwarden"
+    checks:
+      - type: docker
+        container: "vaultwarden"
+
+  # ---- Combined checks (multiple types for one service) --------------------
+
+  - name: "Grafana"
+    checks:
+      - type: http
+        url: "http://192.168.1.10:3000/api/health"
+        expected_status: 200
+      - type: docker
+        container: "grafana"
+      - type: port
+        host: "192.168.1.10"
+        port: 3000
+
+  # ---- External / public services ------------------------------------------
+
+  - name: "Cloudflare DNS"
+    checks:
+      - type: ping
+        host: "1.1.1.1"
+        count: 3
+
+  - name: "My Public Site"
+    checks:
+      - type: https
+        url: "https://example.com"
+        expected_status: 200
+      - type: ssl
+        host: "example.com"
+        warn_days: 14
